@@ -18,6 +18,9 @@ export const setActiveModel = (providerId: string, modelId: string) =>
 export const setDefaultWebSearch = (enabled: boolean) =>
   invoke<void>("set_default_web_search", { enabled });
 
+export const setPopupOpacity = (opacity: number) =>
+  invoke<number>("set_popup_opacity", { opacity });
+
 export const togglePopupFromBall = () => invoke<void>("toggle_popup_from_ball");
 
 export const hidePopup = () => invoke<void>("hide_popup");

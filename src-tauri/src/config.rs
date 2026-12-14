@@ -56,6 +56,8 @@ pub struct UiConfig {
     pub ball_auto_hide_edge: bool,
     #[serde(default = "default_true")]
     pub popup_auto_hide_on_blur: bool,
+    #[serde(default = "default_popup_opacity")]
+    pub popup_opacity: u8,
     #[serde(default = "default_freshness")]
     pub clipboard_image_freshness_secs: u64,
     #[serde(default = "default_true")]
@@ -89,6 +91,10 @@ fn default_true() -> bool {
 
 fn default_freshness() -> u64 {
     90
+}
+
+fn default_popup_opacity() -> u8 {
+    100
 }
 
 fn default_mouse_toggle() -> String {
@@ -125,6 +131,7 @@ impl Default for UiConfig {
             ball_y: None,
             ball_auto_hide_edge: true,
             popup_auto_hide_on_blur: true,
+            popup_opacity: default_popup_opacity(),
             clipboard_image_freshness_secs: 90,
             auto_submit_selection: true,
             autostart: false,
@@ -192,6 +199,7 @@ pub fn load_config() -> AppConfig {
             }
         }
     }
+    cfg.ui.popup_opacity = cfg.ui.popup_opacity.clamp(20, 100);
     cfg
 }
 
@@ -307,5 +315,15 @@ mod tests {
         let with_false: UiConfig =
             serde_json::from_str(r#"{"showBall": false}"#).expect("valid UiConfig with showBall");
         assert!(!with_false.show_ball);
+    }
+
+    #[test]
+    fn ui_config_deserializes_missing_popup_opacity_as_full_and_preserves_custom() {
+        let without_field: UiConfig = serde_json::from_str("{}").expect("valid empty UiConfig");
+        assert_eq!(without_field.popup_opacity, 100);
+
+        let custom: UiConfig = serde_json::from_str(r#"{"popupOpacity": 60}"#)
+            .expect("valid UiConfig with popupOpacity");
+        assert_eq!(custom.popup_opacity, 60);
     }
 }

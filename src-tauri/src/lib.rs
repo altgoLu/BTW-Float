@@ -88,6 +88,23 @@ fn set_default_web_search(
 }
 
 #[tauri::command]
+fn set_popup_opacity(
+    app: AppHandle,
+    state: State<'_, AppState>,
+    opacity: u8,
+) -> Result<u8, String> {
+    let opacity = opacity.clamp(20, 100);
+    let updated = {
+        let mut guard = state.config.lock();
+        guard.ui.popup_opacity = opacity;
+        save_config(&guard)?;
+        guard.clone()
+    };
+    let _ = app.emit("config:updated", &updated);
+    Ok(opacity)
+}
+
+#[tauri::command]
 fn toggle_popup_from_ball(app: AppHandle) {
     window_mgr::toggle_popup(&app, true);
 }
@@ -266,6 +283,7 @@ pub fn run() {
             save_app_config,
             set_active_model,
             set_default_web_search,
+            set_popup_opacity,
             toggle_popup_from_ball,
             hide_popup,
             resize_popup,

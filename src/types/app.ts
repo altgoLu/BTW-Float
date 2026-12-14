@@ -37,6 +37,7 @@ export interface UiConfig {
   ballY: number | null;
   ballAutoHideEdge: boolean;
   popupAutoHideOnBlur: boolean;
+  popupOpacity: number;
   clipboardImageFreshnessSecs: number;
   autoSubmitSelection: boolean;
   autostart: boolean;

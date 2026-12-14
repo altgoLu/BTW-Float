@@ -1495,6 +1495,9 @@ export function SettingsWindow() {
                   <p className={`mt-0.5 text-xs ${mutedCls}`}>
                     点击右侧按键框即可按下新组合键替换（按 Esc 取消）
                   </p>
+                  <p className={`mt-0.5 text-[11px] ${mutedCls}`}>
+                    浮窗打开时按 Ctrl + ↑ / ↓ 可调背景透明度（每次 ±10%，20%–100%）
+                  </p>
                 </div>
 
                 <div className="space-y-2">

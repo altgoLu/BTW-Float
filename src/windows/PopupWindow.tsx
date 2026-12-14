@@ -20,6 +20,7 @@ import {
   openSettings,
   resizePopup,
   setDefaultWebSearch,
+  setPopupOpacity,
   setPopupPin,
   startChatStream,
   takePendingPrefill,
@@ -106,6 +107,7 @@ export function PopupWindow() {
   const [pinned, setPinned] = useState(false);
   const [webSearch, setWebSearch] = useState(false);
   const [copiedId, setCopiedId] = useState<string | null>(null);
+  const [opacityToast, setOpacityToast] = useState<number | null>(null);
 
   const activeReqIdRef = useRef<string | null>(null);
   const inputRef = useRef<HTMLInputElement | null>(null);
@@ -114,6 +116,8 @@ export function PopupWindow() {
   const latestAssistantRef = useRef<HTMLDivElement | null>(null);
   const userScrolledRef = useRef<boolean>(false);
   const lastHeightRef = useRef<number>(CAPSULE_COLLAPSED_H);
+  const configRef = useRef<AppConfig | null>(null);
+  const opacityToastTimerRef = useRef<number | null>(null);
 
   const hasAttachments =
     Boolean(attachedText) || attachedImages.length > 0;
@@ -267,8 +271,12 @@ export function PopupWindow() {
 
     const listeners = [
       listen<AppConfig>("config:updated", (ev) => {
+        const previousDefaultWebSearch =
+          configRef.current?.ui.defaultWebSearch;
         setConfig(ev.payload);
-        setWebSearch(ev.payload.ui.defaultWebSearch);
+        if (previousDefaultWebSearch !== ev.payload.ui.defaultWebSearch) {
+          setWebSearch(ev.payload.ui.defaultWebSearch);
+        }
       }),
       listen("popup:opened", () => {
         lastHeightRef.current = CAPSULE_COLLAPSED_H;
@@ -383,16 +391,61 @@ export function PopupWindow() {
     };
   }, [applyPrefill, resetSession]);
 
-  // Global Esc shortcut inside popup: immediately hide & clear session
+  useEffect(() => {
+    configRef.current = config;
+  }, [config]);
+
+  // Global Esc shortcut inside popup: immediately hide & clear session.
+  // Ctrl+↑/↓ adjusts the capsule background opacity while the popup is focused.
   useEffect(() => {
     const onKeyDown = (e: KeyboardEvent) => {
       if (e.key === "Escape") {
         e.preventDefault();
         void hidePopup();
+        return;
+      }
+      if (
+        e.ctrlKey &&
+        !e.altKey &&
+        !e.metaKey &&
+        (e.key === "ArrowUp" || e.key === "ArrowDown")
+      ) {
+        e.preventDefault();
+        const current = configRef.current?.ui.popupOpacity ?? 100;
+        const next = Math.min(
+          100,
+          Math.max(20, current + (e.key === "ArrowUp" ? 10 : -10))
+        );
+        if (next !== current && configRef.current) {
+          configRef.current = {
+            ...configRef.current,
+            ui: { ...configRef.current.ui, popupOpacity: next },
+          };
+          setConfig((prev) =>
+            prev
+              ? { ...prev, ui: { ...prev.ui, popupOpacity: next } }
+              : prev
+          );
+          void setPopupOpacity(next);
+        }
+        setOpacityToast(next);
+        if (opacityToastTimerRef.current !== null) {
+          window.clearTimeout(opacityToastTimerRef.current);
+        }
+        opacityToastTimerRef.current = window.setTimeout(() => {
+          setOpacityToast(null);
+          opacityToastTimerRef.current = null;
+        }, 1200);
       }
     };
     window.addEventListener("keydown", onKeyDown);
-    return () => window.removeEventListener("keydown", onKeyDown);
+    return () => {
+      window.removeEventListener("keydown", onKeyDown);
+      if (opacityToastTimerRef.current !== null) {
+        window.clearTimeout(opacityToastTimerRef.current);
+        opacityToastTimerRef.current = null;
+      }
+    };
   }, []);
 
   // Dynamically sync native window height only when height genuinely changes
@@ -594,6 +647,10 @@ export function PopupWindow() {
 
   const canSend = Boolean(input.trim()) || hasAttachments;
 
+  const popupOpacity = config?.ui.popupOpacity ?? 100;
+  const capsuleTopAlpha = ((0.9 * popupOpacity) / 100).toFixed(3);
+  const capsuleBottomAlpha = ((0.86 * popupOpacity) / 100).toFixed(3);
+
   const iconBtn = "text-slate-500 hover:bg-slate-900/8 hover:text-slate-900";
   const activeBtn = "bg-sky-500/15 text-sky-700";
 
@@ -608,7 +665,7 @@ export function PopupWindow() {
 
   return (
     <div
-      className="h-full w-full overflow-hidden bg-transparent px-[22px] pb-[27px] pt-[15px]"
+      className="relative h-full w-full overflow-hidden bg-transparent px-[22px] pb-[27px] pt-[15px]"
       onDragOver={(e) => {
         e.preventDefault();
         setDragOver(true);
@@ -620,6 +677,7 @@ export function PopupWindow() {
         ref={capsuleRef}
         style={{
           borderRadius: isExpanded ? "22px" : "29px",
+          background: `linear-gradient(180deg, rgba(255, 255, 255, ${capsuleTopAlpha}) 0%, rgba(246, 248, 252, ${capsuleBottomAlpha}) 100%)`,
         }}
         className={`frosted-capsule-light flex min-h-[58px] w-full flex-col overflow-hidden transition-[border-radius] duration-200 ${
           dragOver ? "ring-2 ring-sky-400/70" : ""
@@ -936,6 +994,11 @@ export function PopupWindow() {
           </div>
         )}
       </div>
+      {opacityToast !== null && (
+        <div className="pointer-events-none absolute bottom-[4px] left-1/2 z-10 -translate-x-1/2 rounded-full bg-slate-900/80 px-2 py-0.5 text-[10px] font-medium text-white shadow-sm">
+          透明度 {opacityToast}%
+        </div>
+      )}
     </div>
   );
 }
