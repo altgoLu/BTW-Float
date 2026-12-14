@@ -396,7 +396,7 @@ export function PopupWindow() {
   }, [config]);
 
   // Global Esc shortcut inside popup: immediately hide & clear session.
-  // Ctrl+↑/↓ adjusts the capsule background opacity while the popup is focused.
+  // Ctrl+↑/↓ adjusts the entire popup content opacity while the popup is focused.
   useEffect(() => {
     const onKeyDown = (e: KeyboardEvent) => {
       if (e.key === "Escape") {
@@ -648,8 +648,6 @@ export function PopupWindow() {
   const canSend = Boolean(input.trim()) || hasAttachments;
 
   const popupOpacity = config?.ui.popupOpacity ?? 100;
-  const capsuleTopAlpha = ((0.9 * popupOpacity) / 100).toFixed(3);
-  const capsuleBottomAlpha = ((0.86 * popupOpacity) / 100).toFixed(3);
 
   const iconBtn = "text-slate-500 hover:bg-slate-900/8 hover:text-slate-900";
   const activeBtn = "bg-sky-500/15 text-sky-700";
@@ -666,6 +664,7 @@ export function PopupWindow() {
   return (
     <div
       className="relative h-full w-full overflow-hidden bg-transparent px-[22px] pb-[27px] pt-[15px]"
+      style={{ opacity: popupOpacity / 100 }}
       onDragOver={(e) => {
         e.preventDefault();
         setDragOver(true);
@@ -677,7 +676,6 @@ export function PopupWindow() {
         ref={capsuleRef}
         style={{
           borderRadius: isExpanded ? "22px" : "29px",
-          background: `linear-gradient(180deg, rgba(255, 255, 255, ${capsuleTopAlpha}) 0%, rgba(246, 248, 252, ${capsuleBottomAlpha}) 100%)`,
         }}
         className={`frosted-capsule-light flex min-h-[58px] w-full flex-col overflow-hidden transition-[border-radius] duration-200 ${
           dragOver ? "ring-2 ring-sky-400/70" : ""
